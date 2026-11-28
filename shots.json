@@ -1,0 +1,6 @@
+[
+  { "file": "01-cover-national-overview.png", "path": "#overview", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "02-regional-atlas-comparison.png", "path": "#regions-map", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "03-demographics-and-cpi-calculator.png", "path": "#demographics", "viewport": { "width": 1280, "height": 800 } },
+  { "file": "04-mobile-statistics-explorer.png", "path": "#overview?q=CPI", "viewport": { "width": 400, "height": 860 } }
+]

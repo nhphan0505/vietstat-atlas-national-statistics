@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VIETSTAT ATLAS — Vietnam National Statistical Yearbook &amp; Regional Explorer (2014–2025)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23102338'/%3E%3Cpath d='M6 23h4V13H6zm8 0h4V8h-4zm8 0h4v-9h-4z' fill='%23C84B24'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./styles/editorial-atlas.css">
+</head>
+<body>
+  <header class="atlas-masthead" id="atlas-top">
+    <div class="masthead-bar">
+      <a href="#overview" class="brand-lockup" id="brand-home-link">
+        <span class="brand-emblem" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="26" height="26">
+            <rect x="1" y="1" width="26" height="26" rx="3" fill="#102338" stroke="#C84B24" stroke-width="1.5"/>
+            <rect x="5" y="15" width="3.8" height="8" fill="#FAF6EE"/>
+            <rect x="11.8" y="10" width="3.8" height="13" fill="#E09F3E"/>
+            <rect x="18.6" y="6" width="3.8" height="17" fill="#C84B24"/>
+          </svg>
+        </span>
+        <span class="brand-copy">
+          <span class="brand-kicker">OPEN EDITORIAL STATISTICAL COMPENDIUM · EDITION 2025/26</span>
+          <strong class="brand-title">VIETSTAT ATLAS <span class="brand-sub">Vietnam National &amp; Regional Series (2014–2025)</span></strong>
+        </span>
+      </a>
+
+      <div class="masthead-tools">
+        <div class="search-box-wrap" role="search">
+          <label for="global-indicator-search" class="sr-only">Filter statistical indicators</label>
+          <input
+            type="search"
+            id="global-indicator-search"
+            class="search-input"
+            placeholder="Filter 52 indicators (CPI, GDP, Mekong, fertility, power)…"
+            autocomplete="off"
+          >
+          <button type="button" id="clear-search-btn" class="search-clear-btn" hidden aria-label="Clear filter">×</button>
+        </div>
+        <a href="#calculators" class="masthead-action-pill" id="quick-cpi-tool-link">CPI &amp; Income Tools</a>
+      </div>
+    </div>
+
+    <nav class="section-nav" id="primary-atlas-nav" aria-label="Statistical compendium chapters">
+      <a href="#overview" class="nav-tab is-active" data-route="overview">1. National Overview</a>
+      <a href="#economy-prices" class="nav-tab" data-route="economy-prices">2. Economy, CPI &amp; Labor</a>
+      <a href="#demographics" class="nav-tab" data-route="demographics">3. Demographics &amp; Pyramid</a>
+      <a href="#regions-map" class="nav-tab" data-route="regions-map">4. 6-Region Atlas</a>
+      <a href="#trade-industry" class="nav-tab" data-route="trade-industry">5. Trade, Energy &amp; Social</a>
+      <a href="#calculators" class="nav-tab" data-route="calculators">6. Calculators &amp; CSV</a>
+    </nav>
+
+    <section id="global-search-results" class="search-results-drawer" hidden aria-live="polite"></section>
+  </header>
+
+  <main id="atlas-main-stage" class="atlas-stage" tabindex="-1">
+    <noscript>Enable JavaScript to explore interactive statistical series, regional choropleths, and CPI calculators.</noscript>
+  </main>
+
+  <footer class="atlas-footer" id="methodology-footer">
+    <div class="footer-inner">
+      <span><strong>Methodology &amp; Provenance:</strong> Every figure carries its publication year &amp; primary agency (GSO / NSO Vietnam Statistical Yearbook, VHLSS, Vietnam Customs, EVN, MOH/VSS, World Bank WDI). YoY deltas &amp; chained CPI indices verified from unrounded base series.</span>
+      <span class="footer-meta">100% Offline Static Edition · Tabular-Nums Precision</span>
+    </div>
+  </footer>
+
+  <div id="editorial-toast" class="editorial-toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="./core/router-shell.js"></script>
+</body>
+</html>
