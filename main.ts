@@ -10,15 +10,25 @@ import { buildDossier } from './vendor/makefun-frontend.ts';
 const repoRoot = fileURLToPath(new URL('.', import.meta.url));
 const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-function ensureWorldReadable(targetPath: string): void {
+try {
+  process.umask(0o022);
+} catch {
+  // Ignore in environments where process.umask is restricted
+}
+
+function ensureChildWorldReadable(targetPath: string): void {
   const info = statSync(targetPath);
   if (info.isDirectory()) {
-    chmodSync(targetPath, 0o755);
+    try {
+      chmodSync(targetPath, 0o755);
+    } catch {}
     for (const child of readdirSync(targetPath)) {
-      ensureWorldReadable(join(targetPath, child));
+      ensureChildWorldReadable(join(targetPath, child));
     }
   } else {
-    chmodSync(targetPath, 0o644);
+    try {
+      chmodSync(targetPath, 0o644);
+    } catch {}
   }
 }
 
@@ -41,4 +51,6 @@ const DOSSIER_CAPS = {
 const dossierBytes = buildDossier(outputDir, DOSSIER_CAPS);
 
 writeFileSync(join(outputDir, 'dossier.json'), dossierBytes);
-ensureWorldReadable(outputDir);
+for (const entry of readdirSync(outputDir)) {
+  ensureChildWorldReadable(join(outputDir, entry));
+}
