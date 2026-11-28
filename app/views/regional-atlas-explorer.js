@@ -1,6 +1,6 @@
 // View 4: 6-Region Socio-Economic Choropleth Atlas & Head-to-Head Comparator
 // Interactive metric-filtered Vietnam regional choropleth map, two-region comparative benchmark,
-// and sortable 6-region / 12-province VHLSS & GRDP ranking table.
+// and dynamically sorted 6-region / 12-province VHLSS & GRDP ranking table.
 
 import { KEY_PROVINCES_VHLSS_2024, SIX_SOCIOECONOMIC_REGIONS } from '../data/regional-demographics-series.js';
 import { downloadDatasetAsCsv } from '../core/csv-citation-exporter.js';
@@ -8,6 +8,7 @@ import { downloadDatasetAsCsv } from '../core/csv-citation-exporter.js';
 const METRIC_META = {
   incomeK: {
     label: 'Monthly Income (VHLSS)',
+    provKey: 'incomeK',
     unit: 'k ₫ / mo',
     format: (v) => `${v.toLocaleString()}k ₫`,
     short: (v) => `${(v / 1000).toFixed(2)}M`,
@@ -16,6 +17,7 @@ const METRIC_META = {
   },
   grdpPerCapitaM: {
     label: 'GRDP per Capita',
+    provKey: 'grdpPcM',
     unit: 'M ₫ / yr',
     format: (v) => `${v.toFixed(1)}M ₫`,
     short: (v) => `${v.toFixed(0)}M`,
@@ -24,6 +26,7 @@ const METRIC_META = {
   },
   povertyPct: {
     label: 'Multidimensional Poverty',
+    provKey: 'povertyPct',
     unit: '% households',
     format: (v) => `${v.toFixed(2)}%`,
     short: (v) => `${v.toFixed(1)}%`,
@@ -32,6 +35,7 @@ const METRIC_META = {
   },
   urbanPct: {
     label: 'Urbanization Rate',
+    provKey: 'urbanPct',
     unit: '% urban',
     format: (v) => `${v.toFixed(1)}%`,
     short: (v) => `${v.toFixed(1)}%`,
@@ -58,45 +62,105 @@ export function drawVietnamRegionalChoroplethSvg(metricKey, regAId, regBId) {
     valMap[r.id] = meta.short(r[metricKey]);
   }
 
+  // Topologically contiguous Vietnam 6-region polygons sharing exact boundary vertices
   const shapes = [
-    { id: 'north-mountains', d: 'M 54,58 L 96,22 L 154,28 L 178,56 L 142,62 L 118,86 L 76,90 L 46,74 Z', lx: 108, ly: 48, code: 'NMM' },
-    { id: 'red-river', d: 'M 118,62 L 176,58 L 186,78 L 152,98 L 120,90 Z', lx: 152, ly: 78, code: 'RRD' },
-    { id: 'central-coast', d: 'M 98,90 L 148,96 L 170,146 L 216,192 L 228,246 L 200,282 L 178,274 L 198,240 L 184,196 L 138,152 L 94,108 Z', lx: 186, ly: 174, code: 'NCC' },
-    { id: 'central-highlands', d: 'M 166,194 L 194,198 L 200,246 L 176,272 L 154,254 L 158,216 Z', lx: 177, ly: 234, code: 'CH' },
-    { id: 'southeast', d: 'M 134,262 L 178,268 L 188,292 L 160,306 L 132,292 Z', lx: 160, ly: 286, code: 'SE' },
-    { id: 'mekong', d: 'M 94,290 L 138,290 L 158,308 L 132,340 L 104,348 L 96,318 Z', lx: 122, ly: 318, code: 'MRD' },
+    {
+      id: 'north-mountains',
+      code: 'NMM',
+      name: 'Northern Midlands & Mountains',
+      d: 'M 44,68 L 60,40 L 90,20 L 126,16 L 160,28 L 180,48 L 170,64 L 146,58 L 126,64 L 118,82 L 96,88 L 66,84 Z',
+      lx: 108,
+      ly: 43,
+    },
+    {
+      id: 'red-river',
+      code: 'RRD',
+      name: 'Red River Delta',
+      d: 'M 118,82 L 126,64 L 146,58 L 170,64 L 164,84 L 144,98 Z',
+      lx: 152,
+      ly: 78,
+    },
+    {
+      id: 'central-coast',
+      code: 'NCC',
+      name: 'North Central & Central Coast',
+      d: 'M 96,88 L 118,82 L 144,98 L 152,126 L 178,158 L 206,192 L 218,232 L 208,268 L 184,284 L 176,270 L 188,248 L 188,214 L 166,188 L 138,156 L 110,122 Z',
+      lx: 164,
+      ly: 156,
+    },
+    {
+      id: 'central-highlands',
+      code: 'CH',
+      name: 'Central Highlands',
+      d: 'M 166,188 L 188,214 L 188,248 L 176,270 L 150,264 L 142,252 L 144,218 L 154,196 Z',
+      lx: 166,
+      ly: 230,
+    },
+    {
+      id: 'southeast',
+      code: 'SE',
+      name: 'Southeast',
+      d: 'M 142,252 L 150,264 L 176,270 L 184,284 L 166,298 L 150,296 L 134,286 L 122,282 L 126,264 Z',
+      lx: 158,
+      ly: 278,
+    },
+    {
+      id: 'mekong',
+      code: 'MRD',
+      name: 'Mekong River Delta',
+      d: 'M 122,282 L 134,286 L 150,296 L 142,318 L 120,342 L 96,352 L 90,328 L 88,302 L 104,286 Z',
+      lx: 114,
+      ly: 318,
+    },
   ];
+
+  // Draw non-selected polygons first, then A & B on top so highlighted borders are never occluded
+  const orderedPolys = [...shapes].sort((x, y) => {
+    const wx = x.id === regAId || x.id === regBId ? 1 : 0;
+    const wy = y.id === regAId || y.id === regBId ? 1 : 0;
+    return wx - wy;
+  });
 
   return `<svg class="chart-svg" viewBox="0 0 330 388" role="img" aria-label="Vietnam 6-Region Choropleth Map by ${meta.label}">
     <rect x="0" y="0" width="330" height="388" rx="3" fill="#f6f2e9"/>
     <text x="12" y="17" font-size="10.2" font-weight="800" fill="#102338">CHOROPLETH · ${meta.label.toUpperCase()}</text>
-    <text x="12" y="29" font-size="8.8" fill="#55687b">Click any region polygon to set Comparison Slot A / B</text>
+    <text x="12" y="29" font-size="8.8" fill="#55687b">Click or press Enter on any region to compare Slot A / B</text>
 
     <g transform="translate(0, 14)">
-      ${shapes.map((s) => {
+      ${orderedPolys.map((s) => {
         const isA = s.id === regAId;
         const isB = s.id === regBId;
         const stroke = isA ? '#c84b24' : isB ? '#176d63' : '#ffffff';
-        const sw = isA || isB ? '2.8' : '1.3';
-        return `<g class="region-shape" data-map-region="${s.id}">
-          <path d="${s.d}" fill="${fillMap[s.id]}" stroke="${stroke}" stroke-width="${sw}"/>
-          <rect x="${s.lx - 25}" y="${s.ly - 9}" width="50" height="17" rx="2" fill="#ffffff" fill-opacity="0.93" stroke="${isA ? '#c84b24' : isB ? '#176d63' : '#102338'}" stroke-width="0.9"/>
-          <text x="${s.lx}" y="${s.ly + 2.5}" text-anchor="middle" font-size="8.5" font-weight="800" fill="#102338">${s.code} ${valMap[s.id]}</text>
+        const sw = isA || isB ? '2.8' : '1.4';
+        return `<path class="region-shape" data-map-region="${s.id}" d="${s.d}" fill="${fillMap[s.id]}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+      }).join('')}
+
+      <!-- Phú Quốc, Côn Đảo & Bạch Long Vĩ -->
+      <circle cx="74" cy="308" r="3.6" fill="${fillMap['mekong']}" stroke="#ffffff" stroke-width="1"/>
+      <circle cx="152" cy="336" r="2.8" fill="${fillMap['southeast']}" stroke="#ffffff" stroke-width="0.9"/>
+      <circle cx="182" cy="78" r="2.4" fill="${fillMap['red-river']}" stroke="#ffffff" stroke-width="0.9"/>
+
+      <!-- Callout Pills Rendered Cleanly Above Borders -->
+      ${shapes.map((s) => {
+        const isA = s.id === regAId;
+        const isB = s.id === regBId;
+        return `<g class="region-shape" data-map-region="${s.id}" tabindex="0" role="button" aria-label="${s.name}: ${valMap[s.id]}">
+          <rect x="${s.lx - 26}" y="${s.ly - 9}" width="52" height="17" rx="2" fill="#ffffff" fill-opacity="0.94" stroke="${isA ? '#c84b24' : isB ? '#176d63' : '#102338'}" stroke-width="${isA || isB ? '1.4' : '0.85'}"/>
+          <text x="${s.lx}" y="${s.ly + 2.5}" text-anchor="middle" font-size="8.4" font-weight="800" fill="#102338">${s.code} ${valMap[s.id]}</text>
         </g>`;
       }).join('')}
-      <circle cx="82" cy="308" r="3.5" fill="${fillMap['mekong']}" stroke="#ffffff" stroke-width="1"/>
 
       <!-- Sovereign Maritime Archipelagos -->
       <g>
-        <rect x="230" y="148" width="88" height="28" rx="2" fill="#eef3f7" stroke="#8ca3b5" stroke-dasharray="2.5,2" stroke-width="0.9"/>
-        <circle cx="241" cy="162" r="2" fill="#1b4965"/><circle cx="247" cy="159" r="1.5" fill="#1b4965"/><circle cx="245" cy="166" r="1.5" fill="#1b4965"/>
-        <text x="255" y="160" font-size="8.5" font-weight="700" fill="#1b4965">QĐ. Hoàng Sa</text>
-        <text x="255" y="170" font-size="7.5" fill="#55687b">(Đà Nẵng, VN)</text>
+        <rect x="226" y="142" width="92" height="28" rx="2" fill="#eef3f7" stroke="#8ca3b5" stroke-dasharray="2.5,2" stroke-width="0.9"/>
+        <circle cx="237" cy="156" r="2" fill="#1b4965"/><circle cx="243" cy="153" r="1.5" fill="#1b4965"/><circle cx="241" cy="160" r="1.5" fill="#1b4965"/>
+        <text x="251" y="154" font-size="8.5" font-weight="700" fill="#1b4965">QĐ. Hoàng Sa</text>
+        <text x="251" y="164" font-size="7.5" fill="#55687b">(Đà Nẵng, VN)</text>
 
-        <rect x="230" y="274" width="88" height="28" rx="2" fill="#eef3f7" stroke="#8ca3b5" stroke-dasharray="2.5,2" stroke-width="0.9"/>
-        <circle cx="241" cy="288" r="2" fill="#1b4965"/><circle cx="247" cy="285" r="1.5" fill="#1b4965"/><circle cx="245" cy="292" r="1.5" fill="#1b4965"/>
-        <text x="255" y="286" font-size="8.5" font-weight="700" fill="#1b4965">QĐ. Trường Sa</text>
-        <text x="255" y="296" font-size="7.5" fill="#55687b">(Khánh Hòa, VN)</text>
+        <rect x="226" y="274" width="92" height="28" rx="2" fill="#eef3f7" stroke="#8ca3b5" stroke-dasharray="2.5,2" stroke-width="0.9"/>
+        <circle cx="237" cy="288" r="2" fill="#1b4965"/><circle cx="243" cy="285" r="1.5" fill="#1b4965"/><circle cx="241" cy="292" r="1.5" fill="#1b4965"/>
+        <text x="251" y="286" font-size="8.5" font-weight="700" fill="#1b4965">QĐ. Trường Sa</text>
+        <text x="251" y="296" font-size="7.5" fill="#55687b">(Khánh Hòa, VN)</text>
       </g>
     </g>
 
@@ -165,10 +229,13 @@ export function renderRegionalAtlasExplorerPage(container, state) {
 
   const paint = () => {
     const metricKey = state.regionMetric || 'incomeK';
+    const meta = METRIC_META[metricKey] || METRIC_META.incomeK;
     const regA = SIX_SOCIOECONOMIC_REGIONS.find((r) => r.id === state.selectedRegionA) || SIX_SOCIOECONOMIC_REGIONS[0];
     const regB = SIX_SOCIOECONOMIC_REGIONS.find((r) => r.id === state.selectedRegionB) || SIX_SOCIOECONOMIC_REGIONS[1];
 
     const sortedRegions = [...SIX_SOCIOECONOMIC_REGIONS].sort((a, b) => b[metricKey] - a[metricKey]);
+    const provSortField = meta.provKey;
+    const sortedProvinces = [...KEY_PROVINCES_VHLSS_2024].sort((a, b) => b[provSortField] - a[provSortField]);
 
     container.innerHTML = `
       <div class="chapter-banner">
@@ -191,7 +258,7 @@ export function renderRegionalAtlasExplorerPage(container, state) {
           <div class="panel-head">
             <div>
               <h2 class="panel-title">Vietnam Regional Choropleth</h2>
-              <p class="panel-subtitle">National Pop Sum: 101.30M · GRDP Sum: 100.0%</p>
+              <p class="panel-subtitle">2024 VHLSS Pop Sum: 101.30M (2025 Nat.: 102.30M) · GRDP: 100.0%</p>
             </div>
           </div>
 
@@ -209,13 +276,13 @@ export function renderRegionalAtlasExplorerPage(container, state) {
               <h2 class="panel-title">Direct 2-Region Comparison &amp; Ranking Ledger</h2>
               <p class="panel-subtitle">Select any two regions or switch to top 12 provinces &amp; municipalities</p>
             </div>
-            <div style="display:flex;gap:5px;align-items:center;">
+            <div style="display:flex;gap:5px;align-items:center;flex-wrap:wrap;">
               <label for="sel-reg-a" class="sr-only">Region A</label>
-              <select id="sel-reg-a" class="field-select" style="padding:3px 6px;font-size:11.5px;">
+              <select id="sel-reg-a" class="field-select" style="width:auto;padding:3px 6px;font-size:11.5px;">
                 ${SIX_SOCIOECONOMIC_REGIONS.map((r) => `<option value="${r.id}" ${r.id === regA.id ? 'selected' : ''}>A: ${r.name}</option>`).join('')}
               </select>
               <label for="sel-reg-b" class="sr-only">Region B</label>
-              <select id="sel-reg-b" class="field-select" style="padding:3px 6px;font-size:11.5px;">
+              <select id="sel-reg-b" class="field-select" style="width:auto;padding:3px 6px;font-size:11.5px;">
                 ${SIX_SOCIOECONOMIC_REGIONS.map((r) => `<option value="${r.id}" ${r.id === regB.id ? 'selected' : ''}>B: ${r.name}</option>`).join('')}
               </select>
             </div>
@@ -223,65 +290,27 @@ export function renderRegionalAtlasExplorerPage(container, state) {
 
           ${renderTwoRegionHeadToHeadComparison(regA, regB)}
 
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:5px;">
             <div class="pill-group">
               <button type="button" class="filter-pill ${tableTab === 'regions' ? 'is-active' : ''}" data-table-tab="regions">6 Socio-Economic Regions</button>
               <button type="button" class="filter-pill ${tableTab === 'provinces' ? 'is-active' : ''}" data-table-tab="provinces">Top 12 Key Provinces / Cities</button>
             </div>
-            <span class="num" style="font-size:11px;color:#55687b;">Sorted by ${METRIC_META[metricKey].label}</span>
+            <span class="num" style="font-size:11px;color:#55687b;">Sorted by ${meta.label} (desc.)</span>
           </div>
 
           <div class="table-scroll">
             ${tableTab === 'regions' ? `
               <table class="stat-table num">
-                <thead>
-                  <tr>
-                    <th>Region</th>
-                    <th class="align-right">Pop (M)</th>
-                    <th class="align-right">Income/Mo</th>
-                    <th class="align-right">GRDP/Cap</th>
-                    <th class="align-right">Poverty</th>
-                    <th>Year · Source</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Region</th><th class="align-right">Pop (M)</th><th class="align-right">Income/Mo</th><th class="align-right">GRDP/Cap</th><th class="align-right">Urban</th><th class="align-right">Poverty</th><th>Year · Source</th></tr></thead>
                 <tbody>
-                  ${sortedRegions.map((r) => `
-                    <tr class="${r.id === regA.id || r.id === regB.id ? 'is-selected' : ''}" data-row-region="${r.id}" style="cursor:pointer;">
-                      <td><strong>${r.name}</strong></td>
-                      <td class="align-right">${r.popM.toFixed(2)}</td>
-                      <td class="align-right"><strong>${r.incomeK.toLocaleString()}k ₫</strong></td>
-                      <td class="align-right">${r.grdpPerCapitaM.toFixed(1)}M ₫</td>
-                      <td class="align-right">${r.povertyPct.toFixed(2)}%</td>
-                      <td style="font-size:10.5px;color:#55687b;">${r.source}</td>
-                    </tr>
-                  `).join('')}
+                  ${sortedRegions.map((r) => `<tr class="${r.id === regA.id || r.id === regB.id ? 'is-selected' : ''}" data-row-region="${r.id}" style="cursor:pointer;"><td><strong>${r.name}</strong></td><td class="align-right">${r.popM.toFixed(2)}</td><td class="align-right"><strong>${r.incomeK.toLocaleString()}k ₫</strong></td><td class="align-right">${r.grdpPerCapitaM.toFixed(1)}M ₫</td><td class="align-right">${r.urbanPct.toFixed(1)}%</td><td class="align-right">${r.povertyPct.toFixed(2)}%</td><td style="font-size:10.5px;color:#55687b;">${r.source}</td></tr>`).join('')}
                 </tbody>
               </table>
             ` : `
               <table class="stat-table num">
-                <thead>
-                  <tr>
-                    <th>Province / Municipality</th>
-                    <th>Region</th>
-                    <th class="align-right">Pop (M)</th>
-                    <th class="align-right">Income/Mo</th>
-                    <th class="align-right">GRDP/Cap</th>
-                    <th class="align-right">Poverty</th>
-                    <th>Source</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Province / Municipality</th><th>Region</th><th class="align-right">Pop (M)</th><th class="align-right">Income/Mo</th><th class="align-right">GRDP/Cap</th><th class="align-right">Urban</th><th class="align-right">Poverty</th><th>Source</th></tr></thead>
                 <tbody>
-                  ${KEY_PROVINCES_VHLSS_2024.map((p) => `
-                    <tr>
-                      <td><strong>${p.name}</strong></td>
-                      <td style="font-size:11px;color:#55687b;">${p.region}</td>
-                      <td class="align-right">${p.popM.toFixed(2)}</td>
-                      <td class="align-right"><strong>${p.incomeK.toLocaleString()}k ₫</strong></td>
-                      <td class="align-right">${p.grdpPcM.toFixed(1)}M ₫</td>
-                      <td class="align-right">${p.povertyPct.toFixed(2)}%</td>
-                      <td style="font-size:10.5px;color:#55687b;">${p.source}</td>
-                    </tr>
-                  `).join('')}
+                  ${sortedProvinces.map((p) => `<tr><td><strong>${p.name}</strong></td><td style="font-size:11px;color:#55687b;">${p.region}</td><td class="align-right">${p.popM.toFixed(2)}</td><td class="align-right"><strong>${p.incomeK.toLocaleString()}k ₫</strong></td><td class="align-right">${p.grdpPcM.toFixed(1)}M ₫</td><td class="align-right">${p.urbanPct.toFixed(1)}%</td><td class="align-right">${p.povertyPct.toFixed(2)}%</td><td style="font-size:10.5px;color:#55687b;">${p.source}</td></tr>`).join('')}
                 </tbody>
               </table>
             `}
@@ -305,7 +334,7 @@ export function renderRegionalAtlasExplorerPage(container, state) {
     });
 
     const assignRegion = (regId) => {
-      if (regId === state.selectedRegionA || regId === state.selectedRegionB) return;
+      if (!regId || regId === state.selectedRegionA || regId === state.selectedRegionB) return;
       if (clickToggleSlot === 'A') {
         state.selectedRegionA = regId;
         clickToggleSlot = 'B';
@@ -317,26 +346,54 @@ export function renderRegionalAtlasExplorerPage(container, state) {
     };
 
     container.querySelectorAll('[data-map-region], [data-row-region]').forEach((el) => {
-      el.addEventListener('click', () => {
-        assignRegion(el.getAttribute('data-map-region') || el.getAttribute('data-row-region'));
+      const regId = el.getAttribute('data-map-region') || el.getAttribute('data-row-region');
+      el.addEventListener('click', () => assignRegion(regId));
+      el.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          assignRegion(regId);
+        }
       });
     });
 
     const selA = container.querySelector('#sel-reg-a');
-    if (selA) selA.addEventListener('change', (e) => { state.selectedRegionA = e.target.value; paint(); });
+    if (selA) {
+      selA.addEventListener('change', (e) => {
+        const nextA = e.target.value;
+        if (nextA === state.selectedRegionB) state.selectedRegionB = state.selectedRegionA;
+        state.selectedRegionA = nextA;
+        paint();
+      });
+    }
     const selB = container.querySelector('#sel-reg-b');
-    if (selB) selB.addEventListener('change', (e) => { state.selectedRegionB = e.target.value; paint(); });
+    if (selB) {
+      selB.addEventListener('change', (e) => {
+        const nextB = e.target.value;
+        if (nextB === state.selectedRegionA) state.selectedRegionA = state.selectedRegionB;
+        state.selectedRegionB = nextB;
+        paint();
+      });
+    }
 
     const expBtn = container.querySelector('#btn-export-regional-csv');
     if (expBtn) {
       expBtn.addEventListener('click', () => {
-        downloadDatasetAsCsv(
-          'vietstat-regions-and-provinces-2024.csv',
-          ['Region', 'Vietnamese_Name', 'Pop_Millions', 'GRDP_Share_Pct', 'GRDP_Per_Capita_M_VND', 'Monthly_Income_K_VND', 'Urban_Pct', 'Poverty_Pct', 'TFR', 'Source'],
-          SIX_SOCIOECONOMIC_REGIONS.map((r) => [
-            r.name, r.vnName, r.popM, r.grdpShare, r.grdpPerCapitaM, r.incomeK, r.urbanPct, r.povertyPct, r.tfr, r.source,
-          ])
-        );
+        const isProv = tableTab === 'provinces';
+        if (isProv) {
+          downloadDatasetAsCsv(
+            'vietstat-12-key-provinces-vhlss-2024.csv',
+            ['Province_Municipality', 'Region', 'Pop_Millions', 'Monthly_Income_K_VND', 'GRDP_Per_Capita_M_VND', 'Urban_Pct', 'Poverty_Pct', 'Source'],
+            sortedProvinces.map((p) => [p.name, p.region, p.popM, p.incomeK, p.grdpPcM, p.urbanPct, p.povertyPct, p.source])
+          );
+        } else {
+          downloadDatasetAsCsv(
+            'vietstat-6-socioeconomic-regions-2024.csv',
+            ['Region', 'Vietnamese_Name', 'Pop_Millions', 'GRDP_Share_Pct', 'GRDP_Per_Capita_M_VND', 'Monthly_Income_K_VND', 'Urban_Pct', 'Poverty_Pct', 'TFR', 'Source'],
+            sortedRegions.map((r) => [
+              r.name, r.vnName, r.popM, r.grdpShare, r.grdpPerCapitaM, r.incomeK, r.urbanPct, r.povertyPct, r.tfr, r.source,
+            ])
+          );
+        }
       });
     }
   };

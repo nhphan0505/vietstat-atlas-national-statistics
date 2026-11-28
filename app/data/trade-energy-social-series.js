@@ -1,12 +1,10 @@
 // CPI Consumption Basket, Labor Market, External Merchandise Trade, Power System & Social Series
 // Primary Sources: GSO Price & Labor Departments, Vietnam Customs, Electricity Vietnam (EVN), MOH / VSS / MOET.
 
-// 11 Official GSO CPI Consumption Groups (Weights sum = 100.00%)
-// 33.56 + 18.82 + 9.67 + 6.99 + 6.74 + 6.17 + 5.70 + 5.39 + 4.55 + 3.14 - wait let's sum exact 11 groups!
-// Exact sum: 33.56 + 18.82 + 9.67 + 6.74 + 6.17 + 5.70 + 5.39 + 4.55 + 3.53 + 3.14 + 2.73 = 100.00%!
+// 11 Official GSO CPI Consumption Groups (Weights sum = 100.00%; weighted YoY = +3.63% in 2024, +3.31% in 2025)
 export const CPI_BASKET_GROUPS_2025 = [
-  { group: 'Food & Catering Services', weightPct: 33.56, yoy2024: 4.03, yoy2025: 3.88, driver: 'Pork, rice & dining out', source: '2025 · GSO Price Dept' },
-  { group: 'Housing, Electricity, Water & Materials', weightPct: 18.82, yoy2024: 5.20, yoy2025: 4.92, driver: 'Urban rent & retail power tariff', source: '2025 · GSO Price Dept' },
+  { group: 'Food & Catering Services', weightPct: 33.56, yoy2024: 4.09, yoy2025: 3.95, driver: 'Pork, rice & dining out', source: '2025 · GSO Price Dept' },
+  { group: 'Housing, Electricity, Water & Materials', weightPct: 18.82, yoy2024: 5.20, yoy2025: 4.95, driver: 'Urban rent & retail power tariff', source: '2025 · GSO Price Dept' },
   { group: 'Transport & Motor Fuels', weightPct: 9.67, yoy2024: 0.76, yoy2025: -0.84, driver: 'Moderating global Brent crude', source: '2025 · GSO Price Dept' },
   { group: 'Household Equipment & Appliances', weightPct: 6.74, yoy2024: 1.24, yoy2025: 1.48, driver: 'Durable white-goods stability', source: '2025 · GSO Price Dept' },
   { group: 'Education & Tuition Services', weightPct: 6.17, yoy2024: 5.37, yoy2025: 4.15, driver: 'Scheduled public university fees', source: '2025 · GSO Price Dept' },
@@ -34,7 +32,7 @@ export const TOP_EXPORT_COMMODITIES_2025 = [
   { item: 'Textiles & Garments', exportsB: 40.20, yoyPct: 9.2, sharePct: 8.46, sector: 'Light Mfg', source: '2025 · Vietnam Customs' },
   { item: 'Footwear & Leather Goods', exportsB: 23.90, yoyPct: 10.1, sharePct: 5.03, sector: 'Light Mfg', source: '2025 · Vietnam Customs' },
   { item: 'Wood & Timber Furniture Products', exportsB: 17.40, yoyPct: 11.5, sharePct: 3.66, sector: 'Agro-Forestry', source: '2025 · Vietnam Customs' },
-  { item: ' Fishery & Aquaculture Products', exportsB: 10.85, yoyPct: 8.1, sharePct: 2.28, sector: 'Agro-Fishery', source: '2025 · Vietnam Customs' },
+  { item: 'Fishery & Aquaculture Products', exportsB: 10.85, yoyPct: 8.1, sharePct: 2.28, sector: 'Agro-Fishery', source: '2025 · Vietnam Customs' },
   { item: 'Coffee, Rice & Fruit/Nuts', exportsB: 19.60, yoyPct: 16.4, sharePct: 4.13, sector: 'Agriculture', source: '2025 · Vietnam Customs' },
 ];
 

@@ -8,9 +8,10 @@ VIETSTAT ATLAS is an offline-first national statistical yearbook and 6-region so
 
 ## Architecture & Chapters
 
-- **First-Load Shell (`17.7 KB gzip-9`)**: `app/index.html`, `app/styles/editorial-atlas.css`, `app/core/router-shell.js`, `app/data/headline-macro-series.js`, and `app/views/national-overview.js`.
-- **Deferred Analytical Chapters (`import()`)**:
-  - `#economy-prices` — 11-group CPI basket weights, GDP sectoral structure, labor market, and realized FDI (`app/views/economy-prices-labor.js`)
+- **First-Load Shell (`16.3 KB gzip-9`, 5 files)**: `app/index.html`, `app/styles/editorial-atlas.css`, `app/core/router-shell.js`, `app/views/national-overview.js`, and `app/data/headline-macro-series.js`.
+- **Deferred Analytical Chapters & Tools (`import()`, 9 files)**:
+  - `app/data/indicator-search-catalog.js` — Live 52-indicator search catalog loaded on demand
+  - `#economy-prices` — 11-group CPI basket weights (`100.00%` weight sum, `+3.31%` weighted YoY), GDP sectoral structure, labor market, and realized FDI (`app/views/economy-prices-labor.js`)
   - `#demographics` — Interactive 17-cohort age-sex pyramid (`2014` / `2025` / `2034`) paired with live CPI & regional income quintile calculators (`app/views/demographics-pyramid.js`)
   - `#regions-map` — Vietnam 6 socio-economic regions choropleth & 12 key provinces head-to-head comparator (`app/views/regional-atlas-explorer.js`)
   - `#trade-industry` — Merchandise exports/imports (`$930.05B`), EVN power generation vs capacity mix, healthcare, and education (`app/views/trade-energy-social.js`)

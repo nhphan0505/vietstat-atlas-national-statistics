@@ -1,8 +1,7 @@
 // Application Router & Global Indicator Search Shell
 // Keeps first-load bundle minimal by loading National Overview immediately and deferring
-// specialized analytical views and CSV/citation exporters via literal dynamic import() calls.
+// specialized analytical views, search catalog, and CSV/citation exporters via literal dynamic import() calls.
 
-import { GLOBAL_INDICATOR_SEARCH_INDEX } from '../data/headline-macro-series.js';
 import { renderNationalOverviewPage } from '../views/national-overview.js';
 
 const sharedAtlasState = {
@@ -18,6 +17,23 @@ const sharedAtlasState = {
   quintileIncomeK: 6800,
   quintileRegion: 'southeast',
 };
+
+let cachedSearchCatalog = null;
+let searchRenderSeq = 0;
+
+function escapeHtmlText(text) {
+  return String(text).replace(/[&<>"']/g, (ch) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]
+  ));
+}
+
+async function ensureSearchCatalogLoaded() {
+  if (!cachedSearchCatalog) {
+    const mod = await import('../data/indicator-search-catalog.js');
+    cachedSearchCatalog = mod.GLOBAL_INDICATOR_SEARCH_INDEX;
+  }
+  return cachedSearchCatalog;
+}
 
 function parseCurrentRoute() {
   const rawHash = (window.location.hash || '#overview').replace(/^#\/?/, '');
@@ -52,7 +68,8 @@ export async function loadDeferredSectionModule(routeKey) {
   }
 }
 
-export function renderGlobalSearchDropdown(queryText) {
+export async function renderGlobalSearchDropdown(queryText) {
+  const seq = ++searchRenderSeq;
   const drawer = document.getElementById('global-search-results');
   const clearBtn = document.getElementById('clear-search-btn');
   if (!drawer) return;
@@ -66,24 +83,28 @@ export function renderGlobalSearchDropdown(queryText) {
     return;
   }
 
+  const catalog = await ensureSearchCatalogLoaded();
+  if (seq !== searchRenderSeq) return;
+
   const tokens = trimmed.split(/\s+/).filter(Boolean);
-  const matches = GLOBAL_INDICATOR_SEARCH_INDEX.filter((item) => {
+  const matches = catalog.filter((item) => {
     const haystack = `${item.title} ${item.val} ${item.src} ${item.tags}`.toLowerCase();
     return tokens.every((tok) => haystack.includes(tok));
   });
 
+  const safeQuery = escapeHtmlText(trimmed);
   drawer.hidden = false;
   if (matches.length === 0) {
     drawer.innerHTML = `<div class="search-results-header">
-      <span><strong>0 matching indicators</strong> for "${trimmed.replace(/[<>&"]/g, '')}". Try <em>CPI</em>, <em>GDP</em>, <em>Mekong</em>, <em>fertility</em>, <em>FDI</em>, or <em>electricity</em>.</span>
+      <span><strong>0 matching indicators</strong> for "${safeQuery}". Try <em>CPI</em>, <em>GDP</em>, <em>Mekong</em>, <em>fertility</em>, <em>FDI</em>, or <em>electricity</em>.</span>
     </div>`;
     return;
   }
 
-  const limit = window.innerWidth <= 640 ? 4 : 8;
+  const limit = window.innerWidth <= 640 ? 3 : 8;
   drawer.innerHTML = `
     <div class="search-results-header">
-      <span>Showing <strong>${Math.min(matches.length, limit)} of ${matches.length}</strong> verified indicators matching "<strong>${trimmed.replace(/[<>&"]/g, '')}</strong>"</span>
+      <span>Showing <strong>${Math.min(matches.length, limit)} of ${matches.length}</strong> verified indicators matching "<strong>${safeQuery}</strong>"</span>
       <span class="num">Click to open</span>
     </div>
     <div class="search-hit-grid">
@@ -101,10 +122,14 @@ export function renderGlobalSearchDropdown(queryText) {
 
   drawer.querySelectorAll('[data-search-jump]').forEach((link) => {
     link.addEventListener('click', () => {
+      const targetRoute = link.getAttribute('data-search-jump');
       const searchInput = document.getElementById('global-indicator-search');
       if (searchInput) searchInput.value = '';
       drawer.hidden = true;
       if (clearBtn) clearBtn.hidden = true;
+      if ((window.location.hash || '#overview') === targetRoute) {
+        navigateToAtlasSection();
+      }
     });
   });
 }
@@ -146,8 +171,12 @@ export async function navigateToAtlasSection() {
 export function initVietStatAtlasShell() {
   const searchInput = document.getElementById('global-indicator-search');
   const clearBtn = document.getElementById('clear-search-btn');
+  const drawer = document.getElementById('global-search-results');
 
   if (searchInput) {
+    searchInput.addEventListener('focus', () => {
+      ensureSearchCatalogLoaded();
+    });
     searchInput.addEventListener('input', (ev) => {
       renderGlobalSearchDropdown(ev.target.value);
     });
@@ -166,6 +195,14 @@ export function initVietStatAtlasShell() {
       searchInput.focus();
     });
   }
+
+  document.addEventListener('click', (ev) => {
+    if (!drawer || drawer.hidden) return;
+    const masthead = document.getElementById('atlas-top');
+    if (masthead && !masthead.contains(ev.target)) {
+      drawer.hidden = true;
+    }
+  });
 
   window.addEventListener('hashchange', () => {
     navigateToAtlasSection();

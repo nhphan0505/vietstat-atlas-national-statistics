@@ -10,7 +10,7 @@ import {
   downloadDatasetAsCsv,
   formatSourceCitationBlock,
 } from '../core/csv-citation-exporter.js';
-import { classifyRegionalQuintile } from './demographics-pyramid.js';
+import { clampNumericRange, classifyRegionalQuintile } from './demographics-pyramid.js';
 
 const DATASET_CATALOG = {
   macro: {
@@ -39,11 +39,11 @@ const DATASET_CATALOG = {
   },
   pyramid: {
     title: 'Vietnam Age-Sex Population Cohorts (2025 Official)',
-    agency: 'GSO Population and Labor Statistics Department',
+    agency: 'GSO / NSO Population and Labor Statistics Department',
     years: '2025',
     file: 'vietstat-population-cohorts-2025.csv',
     headers: ['Age_Band', 'Male_Millions', 'Female_Millions', 'Total_Millions', 'Source'],
-    rows: () => POPULATION_PYRAMID_COHORTS['2025'].cohorts.map((c) => [c.band, c.m, c.f, (c.m + c.f).toFixed(2), '2025 · GSO Population Survey']),
+    rows: () => POPULATION_PYRAMID_COHORTS['2025'].cohorts.map((c) => [c.band, c.m, c.f, (c.m + c.f).toFixed(2), '2025 · GSO / NSO Population Survey']),
   },
   exports: {
     title: 'Vietnam Top Merchandise Export Commodity Groups',
@@ -79,6 +79,54 @@ export function evaluateRegionalIncomeQuintilePosition(householdMonthlyK, househ
   return { perCapitaK, baseReg, quintile, crossRegionEquivalents };
 }
 
+function buildLabCpiResultMarkup(cpiCalc, toYear) {
+  return `
+    <div style="font-size:11px;font-weight:700;color:#55687b;">EQUIVALENT REAL PURCHASING POWER IN ${toYear}</div>
+    <strong class="calc-headline">${cpiCalc.equivalentVnd.toLocaleString()} VND</strong>
+    <div class="calc-metrics-row">
+      <div class="mini-stat-box"><small>Chained Multiplier</small><strong>×${cpiCalc.factor.toFixed(4)}</strong></div>
+      <div class="mini-stat-box"><small>Cumulative CPI</small><strong>${cpiCalc.cumulativePct >= 0 ? '+' : ''}${cpiCalc.cumulativePct.toFixed(2)}%</strong></div>
+      <div class="mini-stat-box"><small>Annualized CAGR</small><strong>${cpiCalc.annualizedPct >= 0 ? '+' : ''}${cpiCalc.annualizedPct.toFixed(2)}%/yr</strong></div>
+    </div>
+    <span class="cite-tag" style="margin-top:5px;">2014–2025 · Chained GSO Annual Average CPI Series</span>
+  `;
+}
+
+function buildLabEquivalenceMarkup(eqPlan) {
+  return `
+    <div class="calc-result-box num" style="border-left-color:#176d63;">
+      <div style="font-size:11px;font-weight:700;color:#55687b;">PER-CAPITA INCOME: <strong>${Math.round(eqPlan.perCapitaK).toLocaleString()}k ₫ / person / mo</strong></div>
+      <strong style="font-size:16px;font-family:var(--font-serif);color:#102338;">${eqPlan.quintile.label} in ${eqPlan.baseReg.name}</strong>
+      <span class="cite-tag" style="margin-top:4px;">2024 · GSO VHLSS Quintile &amp; Regional Cost-of-Living Index</span>
+    </div>
+
+    <div class="table-scroll">
+      <table class="stat-table num">
+        <thead>
+          <tr>
+            <th>Target Region</th>
+            <th class="align-right">Cost Index</th>
+            <th class="align-right">Equiv. Household / Mo</th>
+            <th class="align-right">Equiv. / Person</th>
+            <th>Source</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${eqPlan.crossRegionEquivalents.map((row) => `
+            <tr class="${row.name === eqPlan.baseReg.name ? 'is-selected' : ''}">
+              <td><strong>${row.name}</strong></td>
+              <td class="align-right">${row.costIndex.toFixed(1)}</td>
+              <td class="align-right"><strong>${row.equivHouseholdK.toLocaleString()}k ₫</strong></td>
+              <td class="align-right">${row.equivPerCapitaK.toLocaleString()}k ₫</td>
+              <td style="font-size:10px;color:#55687b;">2024 · GSO VHLSS</td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
 export function renderActionCalculatorsLabPage(container, state) {
   let householdTotalK = state.quintileIncomeK * 3 || 20400;
   let householdMembers = 3;
@@ -93,181 +141,115 @@ export function renderActionCalculatorsLabPage(container, state) {
     const previewRows = ds.rows().slice(0, 5);
 
     container.innerHTML = `
-      <div class="chapter-banner">
-        <div>
-          <h1 class="chapter-title">Action Calculators, Living-Cost Benchmarks &amp; CSV Exporter</h1>
-          <p class="chapter-lead">Convert nominal VND across 2014–2025 chained CPI, benchmark household budgets across 6 regions, and download cited datasets.</p>
-        </div>
-        <div class="chapter-actions">
-          <button type="button" class="btn-action primary" id="btn-dl-active-dataset">Download ${ds.file}</button>
-        </div>
+<div class="chapter-banner">
+  <div>
+    <h1 class="chapter-title">Action Calculators, Living-Cost Benchmarks &amp; CSV Exporter</h1>
+    <p class="chapter-lead">Convert nominal VND across 2014–2025 chained CPI, benchmark household budgets across 6 regions, and download cited datasets.</p>
+  </div>
+  <div class="chapter-actions">
+    <button type="button" class="btn-action primary" id="btn-dl-active-dataset">Download ${ds.file}</button>
+  </div>
+</div>
+<section class="grid-12" style="margin-bottom:10px;">
+  <div class="col-6 atlas-panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">1. Chained CPI Inflation &amp; Purchasing-Power Adjuster</h2>
+        <p class="panel-subtitle">Compounded from official GSO annual average CPI rates (2014 = 100.00)</p>
       </div>
-
-      <section class="grid-12" style="margin-bottom:10px;">
-        <div class="col-6 atlas-panel">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">1. Chained CPI Inflation &amp; Purchasing-Power Adjuster</h2>
-              <p class="panel-subtitle">Compounded from official GSO annual average CPI rates (2014 = 100.00)</p>
-            </div>
-          </div>
-
-          <div class="pill-group" style="margin-bottom:8px;">
-            <button type="button" class="filter-pill" data-cpi-preset="10000000,2015,2025">10M ₫ (2015 → 2025)</button>
-            <button type="button" class="filter-pill" data-cpi-preset="15000000,2019,2025">15M ₫ Pre-COVID (2019 → 2025)</button>
-            <button type="button" class="filter-pill" data-cpi-preset="25000000,2025,2014">25M ₫ Deflated to 2014</button>
-          </div>
-
-          <div class="calc-form-grid">
-            <div class="field-group">
-              <label for="lab-cpi-amt">Amount (VND)</label>
-              <input type="number" id="lab-cpi-amt" class="field-input" value="${state.cpiAmountVnd}" min="1000" step="500000">
-            </div>
-            <div class="field-group">
-              <label for="lab-cpi-from">From Year</label>
-              <select id="lab-cpi-from" class="field-select">
-                ${ANNUAL_GDP_CPI_SERIES_2014_2025.map((r) => `<option value="${r.year}" ${r.year === state.cpiFromYear ? 'selected' : ''}>${r.year}</option>`).join('')}
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="lab-cpi-to">To Year</label>
-              <select id="lab-cpi-to" class="field-select">
-                ${ANNUAL_GDP_CPI_SERIES_2014_2025.map((r) => `<option value="${r.year}" ${r.year === state.cpiToYear ? 'selected' : ''}>${r.year}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div class="calc-result-box num">
-            <div style="font-size:11px;font-weight:700;color:#55687b;">EQUIVALENT REAL PURCHASING POWER IN ${state.cpiToYear}</div>
-            <strong class="calc-headline">${cpiCalc.equivalentVnd.toLocaleString()} VND</strong>
-            <div class="calc-metrics-row">
-              <div class="mini-stat-box"><small>Chained Multiplier</small><strong>×${cpiCalc.factor.toFixed(4)}</strong></div>
-              <div class="mini-stat-box"><small>Cumulative CPI</small><strong>${cpiCalc.cumulativePct >= 0 ? '+' : ''}${cpiCalc.cumulativePct.toFixed(2)}%</strong></div>
-              <div class="mini-stat-box"><small>Annualized CAGR</small><strong>${cpiCalc.annualizedPct >= 0 ? '+' : ''}${cpiCalc.annualizedPct.toFixed(2)}%/yr</strong></div>
-            </div>
-          </div>
-
-          <div class="table-scroll">
-            <table class="stat-table num">
-              <thead>
-                <tr>
-                  <th>Year</th>
-                  <th class="align-right">GSO CPI (%)</th>
-                  <th class="align-right">Index (2014=100)</th>
-                  <th class="align-right">Value of 10M ₫ (2014)</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${ANNUAL_GDP_CPI_SERIES_2014_2025.filter((r) => r.year % 2 === 1 || r.year === 2014 || r.year === 2024).map((r) => {
-                  const f = computeCompoundCpiFactor(2014, r.year).factor;
-                  return `<tr>
-                    <td><strong>${r.year}</strong></td>
-                    <td class="align-right">+${r.cpi.toFixed(2)}%</td>
-                    <td class="align-right">${(f * 100).toFixed(2)}</td>
-                    <td class="align-right"><strong>${Math.round(10000000 * f).toLocaleString()} ₫</strong></td>
-                    <td style="font-size:10.5px;color:#55687b;">${r.source}</td>
-                  </tr>`;
-                }).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="col-6 atlas-panel">
-          <div class="panel-head">
-            <div>
-              <h2 class="panel-title">2. Regional Living-Cost &amp; Income Quintile Planner</h2>
-              <p class="panel-subtitle">Compare household budgets across Vietnam's 6 regions (2024 · GSO VHLSS)</p>
-            </div>
-          </div>
-
-          <div class="calc-form-grid">
-            <div class="field-group">
-              <label for="lab-hh-inc">Household Monthly (k VND)</label>
-              <input type="number" id="lab-hh-inc" class="field-input" value="${householdTotalK}" min="1000" step="1000">
-            </div>
-            <div class="field-group">
-              <label for="lab-hh-size">Household Size</label>
-              <select id="lab-hh-size" class="field-select">
-                ${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${n === householdMembers ? 'selected' : ''}>${n} ${n === 1 ? 'person' : 'members'}</option>`).join('')}
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="lab-hh-reg">Current Region</label>
-              <select id="lab-hh-reg" class="field-select">
-                ${SIX_SOCIOECONOMIC_REGIONS.map((r) => `<option value="${r.id}" ${r.id === state.quintileRegion ? 'selected' : ''}>${r.name}</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div class="calc-result-box num" style="border-left-color:#176d63;">
-            <div style="font-size:11px;font-weight:700;color:#55687b;">PER-CAPITA INCOME: <strong>${Math.round(eqPlan.perCapitaK).toLocaleString()}k ₫ / person / mo</strong></div>
-            <strong style="font-size:16px;font-family:var(--font-serif);color:#102338;">${eqPlan.quintile.label} in ${eqPlan.baseReg.name}</strong>
-          </div>
-
-          <div class="table-scroll">
-            <table class="stat-table num">
-              <thead>
-                <tr>
-                  <th>Target Region</th>
-                  <th class="align-right">Cost Index</th>
-                  <th class="align-right">Equiv. Household / Mo</th>
-                  <th class="align-right">Equiv. / Person</th>
-                  <th>Source</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${eqPlan.crossRegionEquivalents.map((row) => `
-                  <tr class="${row.name === eqPlan.baseReg.name ? 'is-selected' : ''}">
-                    <td><strong>${row.name}</strong></td>
-                    <td class="align-right">${row.costIndex.toFixed(1)}</td>
-                    <td class="align-right"><strong>${row.equivHouseholdK.toLocaleString()}k ₫</strong></td>
-                    <td class="align-right">${row.equivPerCapitaK.toLocaleString()}k ₫</td>
-                    <td style="font-size:10px;color:#55687b;">2024 · GSO VHLSS</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </section>
-
-      <section class="atlas-panel">
-        <div class="panel-head">
-          <div>
-            <h2 class="panel-title">3. Open Statistical CSV Downloader &amp; Source Citation Generator</h2>
-            <p class="panel-subtitle">Export UTF-8 CSV tables or copy standardized academic &amp; editorial citations</p>
-          </div>
-          <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-            <label for="sel-export-ds" class="sr-only">Select dataset</label>
-            <select id="sel-export-ds" class="field-select">
-              ${Object.entries(DATASET_CATALOG).map(([k, v]) => `<option value="${k}" ${k === selectedDataset ? 'selected' : ''}>${v.title} (${v.years})</option>`).join('')}
-            </select>
-            <div class="pill-group">
-              <button type="button" class="filter-pill ${citationStyle === 'apa' ? 'is-active' : ''}" data-cite-style="apa">APA 7th</button>
-              <button type="button" class="filter-pill ${citationStyle === 'bibtex' ? 'is-active' : ''}" data-cite-style="bibtex">BibTeX</button>
-              <button type="button" class="filter-pill ${citationStyle === 'footnote' ? 'is-active' : ''}" data-cite-style="footnote">Footnote</button>
-            </div>
-            <button type="button" class="btn-action" id="btn-copy-citation">Copy Citation</button>
-            <button type="button" class="btn-action primary" id="btn-dl-bottom-csv">Export CSV</button>
-          </div>
-        </div>
-
-        <pre id="citation-preview-box" style="margin:0 0 8px;padding:8px 10px;background:#f6f2e9;border:1px solid #d5cdbe;border-radius:3px;font-family:var(--font-mono);font-size:11.5px;white-space:pre-wrap;">${citeText}</pre>
-
-        <div class="table-scroll">
-          <table class="stat-table num">
-            <thead>
-              <tr>${ds.headers.map((h) => `<th>${h}</th>`).join('')}</tr>
-            </thead>
-            <tbody>
-              ${previewRows.map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    `;
+    </div>
+    <div class="pill-group" style="margin-bottom:8px;">
+      <button type="button" class="filter-pill" data-cpi-preset="10000000,2015,2025">10M ₫ (2015 → 2025)</button>
+      <button type="button" class="filter-pill" data-cpi-preset="15000000,2019,2025">15M ₫ Pre-COVID (2019 → 2025)</button>
+      <button type="button" class="filter-pill" data-cpi-preset="25000000,2025,2014">25M ₫ Deflated to 2014</button>
+    </div>
+    <div class="calc-form-grid">
+      <div class="field-group">
+        <label for="lab-cpi-amt">Amount (VND)</label>
+        <input type="number" id="lab-cpi-amt" class="field-input" value="${state.cpiAmountVnd}" min="1000" max="100000000000000" step="500000">
+      </div>
+      <div class="field-group">
+        <label for="lab-cpi-from">From Year</label>
+        <select id="lab-cpi-from" class="field-select">
+          ${ANNUAL_GDP_CPI_SERIES_2014_2025.map((r) => `<option value="${r.year}" ${r.year === state.cpiFromYear ? 'selected' : ''}>${r.year}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="lab-cpi-to">To Year</label>
+        <select id="lab-cpi-to" class="field-select">
+          ${ANNUAL_GDP_CPI_SERIES_2014_2025.map((r) => `<option value="${r.year}" ${r.year === state.cpiToYear ? 'selected' : ''}>${r.year}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="calc-result-box num" id="lab-cpi-result-mount">${buildLabCpiResultMarkup(cpiCalc, state.cpiToYear)}</div>
+    <div class="table-scroll">
+      <table class="stat-table num">
+        <thead><tr><th>Year</th><th class="align-right">GSO CPI (%)</th><th class="align-right">Index (2014=100)</th><th class="align-right">Value of 10M ₫ (2014)</th><th>Source</th></tr></thead>
+        <tbody>
+          ${ANNUAL_GDP_CPI_SERIES_2014_2025.filter((r) => r.year % 2 === 1 || r.year === 2014 || r.year === 2024).map((r) => {
+            const f = computeCompoundCpiFactor(2014, r.year).factor;
+            return `<tr><td><strong>${r.year}</strong></td><td class="align-right">+${r.cpi.toFixed(2)}%</td><td class="align-right">${(f * 100).toFixed(2)}</td><td class="align-right"><strong>${Math.round(10000000 * f).toLocaleString()} ₫</strong></td><td style="font-size:10.5px;color:#55687b;">${r.source}</td></tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-6 atlas-panel">
+    <div class="panel-head">
+      <div>
+        <h2 class="panel-title">2. Regional Living-Cost &amp; Income Quintile Planner</h2>
+        <p class="panel-subtitle">Compare household budgets across Vietnam's 6 regions (2024 · GSO VHLSS)</p>
+      </div>
+    </div>
+    <div class="calc-form-grid">
+      <div class="field-group">
+        <label for="lab-hh-inc">Household Monthly (k VND)</label>
+        <input type="number" id="lab-hh-inc" class="field-input" value="${householdTotalK}" min="500" max="15000000" step="1000">
+      </div>
+      <div class="field-group">
+        <label for="lab-hh-size">Household Size</label>
+        <select id="lab-hh-size" class="field-select">
+          ${[1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}" ${n === householdMembers ? 'selected' : ''}>${n} ${n === 1 ? 'person' : 'members'}</option>`).join('')}
+        </select>
+      </div>
+      <div class="field-group">
+        <label for="lab-hh-reg">Current Region</label>
+        <select id="lab-hh-reg" class="field-select">
+          ${SIX_SOCIOECONOMIC_REGIONS.map((r) => `<option value="${r.id}" ${r.id === state.quintileRegion ? 'selected' : ''}>${r.name}</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div id="lab-eq-result-mount">${buildLabEquivalenceMarkup(eqPlan)}</div>
+  </div>
+</section>
+<section class="atlas-panel">
+  <div class="panel-head">
+    <div>
+      <h2 class="panel-title">3. Open Statistical CSV Downloader &amp; Source Citation Generator</h2>
+      <p class="panel-subtitle">Export UTF-8 CSV tables or copy standardized academic &amp; editorial citations</p>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:100%;">
+      <label for="sel-export-ds" class="sr-only">Select dataset</label>
+      <select id="sel-export-ds" class="field-select" style="width:auto;max-width:100%;">
+        ${Object.entries(DATASET_CATALOG).map(([k, v]) => `<option value="${k}" ${k === selectedDataset ? 'selected' : ''}>${v.title} (${v.years})</option>`).join('')}
+      </select>
+      <div class="pill-group">
+        <button type="button" class="filter-pill ${citationStyle === 'apa' ? 'is-active' : ''}" data-cite-style="apa">APA 7th</button>
+        <button type="button" class="filter-pill ${citationStyle === 'bibtex' ? 'is-active' : ''}" data-cite-style="bibtex">BibTeX</button>
+        <button type="button" class="filter-pill ${citationStyle === 'footnote' ? 'is-active' : ''}" data-cite-style="footnote">Footnote</button>
+      </div>
+      <button type="button" class="btn-action" id="btn-copy-citation">Copy Citation</button>
+      <button type="button" class="btn-action primary" id="btn-dl-bottom-csv">Export CSV</button>
+    </div>
+  </div>
+  <pre id="citation-preview-box" style="margin:0 0 8px;padding:8px 10px;background:#f6f2e9;border:1px solid #d5cdbe;border-radius:3px;font-family:var(--font-mono);font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere;">${citeText}</pre>
+  <div class="table-scroll">
+    <table class="stat-table num">
+      <thead><tr>${ds.headers.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${previewRows.map((r) => `<tr>${r.map((cell) => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+    </table>
+  </div>
+</section>`;
 
     container.querySelectorAll('[data-cpi-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -279,25 +261,55 @@ export function renderActionCalculatorsLabPage(container, state) {
       });
     });
 
-    const onChange = (sel, fn) => {
-      const el = container.querySelector(sel);
-      if (el) el.addEventListener('change', fn);
+    const cpiAmtEl = container.querySelector('#lab-cpi-amt');
+    const cpiFromEl = container.querySelector('#lab-cpi-from');
+    const cpiToEl = container.querySelector('#lab-cpi-to');
+    const cpiMount = container.querySelector('#lab-cpi-result-mount');
+
+    const refreshLabCpi = (normalize) => {
+      state.cpiAmountVnd = clampNumericRange(cpiAmtEl?.value, 10000000, 1000, 100000000000000);
+      if (normalize && cpiAmtEl) cpiAmtEl.value = String(state.cpiAmountVnd);
+      if (cpiFromEl) state.cpiFromYear = Number(cpiFromEl.value);
+      if (cpiToEl) state.cpiToYear = Number(cpiToEl.value);
+      if (cpiMount) {
+        const updated = calculateCompoundCpiPurchasingPower(state.cpiAmountVnd, state.cpiFromYear, state.cpiToYear);
+        cpiMount.innerHTML = buildLabCpiResultMarkup(updated, state.cpiToYear);
+      }
     };
-    onChange('#lab-cpi-amt', (e) => { state.cpiAmountVnd = Math.max(1000, Number(e.target.value) || 10000000); paint(); });
-    onChange('#lab-cpi-from', (e) => { state.cpiFromYear = Number(e.target.value); paint(); });
-    onChange('#lab-cpi-to', (e) => { state.cpiToYear = Number(e.target.value); paint(); });
-    onChange('#lab-hh-inc', (e) => {
-      householdTotalK = Math.max(500, Number(e.target.value) || 15000);
+
+    if (cpiAmtEl) {
+      cpiAmtEl.addEventListener('input', () => refreshLabCpi(false));
+      cpiAmtEl.addEventListener('change', () => refreshLabCpi(true));
+    }
+    if (cpiFromEl) cpiFromEl.addEventListener('change', () => refreshLabCpi(true));
+    if (cpiToEl) cpiToEl.addEventListener('change', () => refreshLabCpi(true));
+
+    const hhIncEl = container.querySelector('#lab-hh-inc');
+    const hhSizeEl = container.querySelector('#lab-hh-size');
+    const hhRegEl = container.querySelector('#lab-hh-reg');
+    const eqMount = container.querySelector('#lab-eq-result-mount');
+
+    const refreshLabEq = (normalize) => {
+      householdTotalK = clampNumericRange(hhIncEl?.value, 15000, 500, 15000000);
+      if (normalize && hhIncEl) hhIncEl.value = String(householdTotalK);
+      if (hhSizeEl) householdMembers = Number(hhSizeEl.value) || 3;
+      if (hhRegEl) state.quintileRegion = hhRegEl.value;
       state.quintileIncomeK = Math.round(householdTotalK / householdMembers);
-      paint();
-    });
-    onChange('#lab-hh-size', (e) => {
-      householdMembers = Number(e.target.value) || 3;
-      state.quintileIncomeK = Math.round(householdTotalK / householdMembers);
-      paint();
-    });
-    onChange('#lab-hh-reg', (e) => { state.quintileRegion = e.target.value; paint(); });
-    onChange('#sel-export-ds', (e) => { selectedDataset = e.target.value; paint(); });
+      if (eqMount) {
+        const nextEq = evaluateRegionalIncomeQuintilePosition(householdTotalK, householdMembers, state.quintileRegion);
+        eqMount.innerHTML = buildLabEquivalenceMarkup(nextEq);
+      }
+    };
+
+    if (hhIncEl) {
+      hhIncEl.addEventListener('input', () => refreshLabEq(false));
+      hhIncEl.addEventListener('change', () => refreshLabEq(true));
+    }
+    if (hhSizeEl) hhSizeEl.addEventListener('change', () => refreshLabEq(true));
+    if (hhRegEl) hhRegEl.addEventListener('change', () => refreshLabEq(true));
+
+    const dsSel = container.querySelector('#sel-export-ds');
+    if (dsSel) dsSel.addEventListener('change', (e) => { selectedDataset = e.target.value; paint(); });
 
     container.querySelectorAll('[data-cite-style]').forEach((btn) => {
       btn.addEventListener('click', () => {

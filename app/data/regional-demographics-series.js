@@ -163,8 +163,8 @@ export const POPULATION_PYRAMID_COHORTS = {
     label: '2025 Official Structure',
     totalM: 102.30,
     medianAge: 33.4,
-    tfr: 1.91,
-    source: '2025 · GSO Population Survey',
+    tfr: 1.93,
+    source: '2025 · GSO / NSO Population Survey',
     // 0-14 sum = 23.63M (23.10%) | 15-59 sum = 64.14M (62.70%) | 60+ sum = 14.53M (14.20%) => 102.30M!
     cohorts: [
       { band: '0–4', m: 3.74, f: 3.38 },
@@ -215,10 +215,10 @@ export const POPULATION_PYRAMID_COHORTS = {
 };
 
 export const VITAL_DEMOGRAPHICS_SUMMARY = [
-  { metric: 'Total Average Population', val2024: '101.30M', val2025: '102.30M', delta: '+0.99% YoY', source: '2025 · GSO Population Survey' },
-  { metric: 'Total Fertility Rate (TFR)', val2024: '1.91', val2025: '1.93 (est.)', delta: 'Below 2.10 repl.', source: '2024–25 · GSO Mid-Term Survey' },
-  { metric: 'Life Expectancy at Birth', val2024: '74.6 yrs', val2025: '74.7 yrs', delta: 'F 77.3 · M 72.3', source: '2025 · GSO Vital Statistics' },
-  { metric: 'Working-Age Share (15–59)', val2024: '62.9%', val2025: '62.7%', delta: 'Golden window', source: '2025 · GSO Age Structure' },
-  { metric: 'Senior Citizens Share (60+)', val2024: '13.9%', val2025: '14.2%', delta: '+0.3 pp aging', source: '2025 · GSO / MOH Aging Brief' },
-  { metric: 'Urban Resident Share', val2024: '38.2%', val2025: '38.6%', delta: '39.49M urban', source: '2025 · GSO Urban-Rural Series' },
+  { metric: 'Total Average Population', val2024: '101.30M', val2025: '102.30M', delta: '+0.99% YoY', source: '2025 · GSO / NSO Population Survey' },
+  { metric: 'Total Fertility Rate (TFR)', val2024: '1.91 births', val2025: '1.93 births', delta: 'Below 2.10 replacement', source: '2024–25 · GSO / NSO Vital Series' },
+  { metric: 'Life Expectancy at Birth', val2024: '74.6 yrs', val2025: '74.7 yrs', delta: 'Female 77.3 · Male 72.3', source: '2025 · GSO / NSO Vital Statistics' },
+  { metric: 'Working-Age Share (15–59)', val2024: '62.9%', val2025: '62.7%', delta: '64.14M golden window', source: '2025 · GSO Age Structure' },
+  { metric: 'Senior Citizens Share (60+)', val2024: '13.9%', val2025: '14.2%', delta: '14.53M (+0.3 pp aging)', source: '2025 · GSO / MOH Aging Brief' },
+  { metric: 'Urban Resident Share', val2024: '38.2%', val2025: '38.6%', delta: '39.49M urban residents', source: '2025 · GSO Urban-Rural Series' },
 ];

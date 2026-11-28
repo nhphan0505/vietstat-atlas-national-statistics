@@ -60,8 +60,8 @@ export const HEADLINE_MACRO_KPIS_2025 = [
     value: '102.30M',
     delta: '+0.99% YoY',
     deltaTone: 'mod',
-    subnote: '38.6% urban res. · TFR 1.91',
-    source: '2025 · GSO Population Survey',
+    subnote: '38.6% urban res. · TFR 1.93',
+    source: '2025 · GSO / NSO Pop. Survey',
     route: '#demographics',
     cardClass: '',
     spark: [91.24, 92.22, 93.15, 94.28, 95.39, 96.48, 97.58, 98.50, 99.47, 100.31, 101.30, 102.30],
@@ -94,10 +94,10 @@ export const HEADLINE_MACRO_KPIS_2025 = [
 
 // Sum: 42.75 + 37.65 + 11.64 + 7.96 = 100.00%
 export const GDP_SECTOR_SHARES_2025 = [
-  { key: 'services', name: 'Services & Trade', share2025: 42.75, share2024: 42.35, growth2025: 8.62, color: '#1b4965' },
-  { key: 'industry', name: 'Industry & Construction', share2025: 37.65, share2024: 37.52, growth2025: 8.95, color: '#c84b24' },
-  { key: 'agriculture', name: 'Agriculture, Forestry & Fishery', share2025: 11.64, share2024: 12.03, growth2025: 3.78, color: '#176d63' },
-  { key: 'taxes', name: 'Product Taxes less Subsidies', share2025: 7.96, share2024: 8.10, growth2025: 6.45, color: '#a86f14' },
+  { key: 'services', name: 'Services & Trade', share2025: 42.75, share2024: 42.35, growth2025: 8.62, color: '#1b4965', source: '2025 · GSO / NSO' },
+  { key: 'industry', name: 'Industry & Construction', share2025: 37.65, share2024: 37.52, growth2025: 8.95, color: '#c84b24', source: '2025 · GSO / NSO' },
+  { key: 'agriculture', name: 'Agriculture, Forestry & Fishery', share2025: 11.64, share2024: 12.03, growth2025: 3.78, color: '#176d63', source: '2025 · GSO / NSO' },
+  { key: 'taxes', name: 'Product Taxes less Subsidies', share2025: 7.96, share2024: 8.10, growth2025: 6.45, color: '#a86f14', source: '2025 · GSO / NSO' },
 ];
 
 // Sum of Pop: 24.12 + 19.18 + 20.89 + 17.65 + 13.22 + 6.24 = 101.30M (2024 GSO Regional Accounts & VHLSS)
@@ -130,49 +130,3 @@ export function computeCompoundCpiFactor(fromYear, toYear) {
   const annualizedPct = (Math.pow(chain, 1 / span) - 1) * 100 * (forward ? 1 : -1);
   return { factor, cumulativePct, annualizedPct, years: span };
 }
-
-export const GLOBAL_INDICATOR_SEARCH_INDEX = [
-  { title: 'Real GDP Annual Growth Rate', val: '8.02%', src: '2025 · GSO / NSO National Accounts', route: '#overview', tags: 'gdp economy macro growth output' },
-  { title: 'Nominal GDP (Current Prices)', val: '$514.2B', src: '2025 · GSO / NSO (VND 12.85 quad.)', route: '#economy-prices', tags: 'gdp nominal economy size usd vnd' },
-  { title: 'GDP per Capita (Current Prices)', val: '$5,026', src: '2025 · GSO / NSO Yearbook', route: '#overview', tags: 'gdp per capita income wealth usd' },
-  { title: 'Headline Consumer Price Index (CPI)', val: '+3.31%', src: '2025 · GSO Price Statistics', route: '#economy-prices', tags: 'cpi inflation prices cost living' },
-  { title: 'CPI Purchasing Power Adjuster (2014–2025)', val: '+36.47%', src: '2014–2025 · Chained GSO CPI (×1.3647)', route: '#calculators', tags: 'cpi calculator inflation money real value vnd' },
-  { title: 'CPI Food & Catering Services Weight', val: '33.56%', src: '2025 · GSO CPI Basket (+3.88% YoY)', route: '#economy-prices', tags: 'cpi food rice basket weight inflation' },
-  { title: 'CPI Housing & Construction Materials', val: '18.82% wt', src: '2025 · GSO CPI Basket (+4.92% YoY)', route: '#economy-prices', tags: 'cpi housing rent electricity construction' },
-  { title: 'CPI Healthcare & Medical Services', val: '+6.84% YoY', src: '2025 · GSO CPI Basket (5.39% wt)', route: '#economy-prices', tags: 'cpi health medical hospital fees' },
-  { title: 'Disbursed Foreign Direct Investment (FDI)', val: '$27.62B', src: '2025 · GSO / MPI (+9.0% YoY)', route: '#economy-prices', tags: 'fdi foreign investment capital manufacturing' },
-  { title: 'Working-Age Unemployment Rate', val: '2.22%', src: '2025 · GSO Labor Survey (Urban 2.51%)', route: '#economy-prices', tags: 'labor unemployment jobs workforce urban rural' },
-  { title: 'Employed Labor Force (Aged 15+)', val: '53.18M', src: '2025 · GSO Labor Force Survey', route: '#economy-prices', tags: 'labor workforce employment workers' },
-  { title: 'Average Monthly Salaried Worker Income', val: '8.50M VND', src: '2025 · GSO Labor Force Survey', route: '#economy-prices', tags: 'wage salary worker income pay vnd' },
-  { title: 'National Monthly Per-Capita Income (VHLSS)', val: '5,415k VND', src: '2024 · GSO VHLSS (+9.1% YoY)', route: '#regions-map', tags: 'income household vhlss living standard quintile' },
-  { title: 'Total Average Population', val: '102.30M', src: '2025 · GSO Population Survey', route: '#demographics', tags: 'population people census demographics' },
-  { title: 'Total Fertility Rate (TFR)', val: '1.91 births', src: '2024 · GSO Mid-Term Pop. Survey', route: '#demographics', tags: 'fertility births tfr replacement children demographic' },
-  { title: 'Life Expectancy at Birth', val: '74.7 yrs', src: '2025 · GSO (Female 77.3 · Male 72.3)', route: '#demographics', tags: 'life expectancy longevity health mortality' },
-  { title: 'Working-Age Share (15–59 Golden Structure)', val: '62.7%', src: '2025 · GSO Population Pyramid', route: '#demographics', tags: 'pyramid age cohort working golden dependency' },
-  { title: 'Senior Population Share (Aged 60+)', val: '14.2%', src: '2025 · GSO Aging Series', route: '#demographics', tags: 'aging elderly seniors pension pyramid 60+' },
-  { title: 'Resident Urban Population Share', val: '38.6%', src: '2025 · GSO (Admin urban rate 44.3%)', route: '#demographics', tags: 'urban urbanization city rural migration' },
-  { title: 'Infant Mortality Rate (Under 1 Year)', val: '11.2 / 1,000', src: '2025 · GSO / MOH Vital Statistics', route: '#demographics', tags: 'infant mortality birth health children' },
-  { title: 'Southeast Region Monthly Per-Capita Income', val: '7,075k VND', src: '2024 · GSO VHLSS (#1 Nationally)', route: '#regions-map', tags: 'southeast dong nam bo hcmc binh duong region income' },
-  { title: 'Red River Delta Monthly Per-Capita Income', val: '6,558k VND', src: '2024 · GSO VHLSS (#2 Nationally)', route: '#regions-map', tags: 'red river delta hanoi hai phong region income' },
-  { title: 'Mekong River Delta Monthly Income & Poverty', val: '4,753k VND', src: '2024 · GSO VHLSS (Poverty 3.14%)', route: '#regions-map', tags: 'mekong delta can tho rice aquaculture region' },
-  { title: 'North Central & Central Coast Income', val: '4,648k VND', src: '2024 · GSO VHLSS (Poverty 6.24%)', route: '#regions-map', tags: 'central coast da nang thanh hoa region' },
-  { title: 'Central Highlands Income & Poverty', val: '3,882k VND', src: '2024 · GSO VHLSS (Poverty 9.45%)', route: '#regions-map', tags: 'central highlands tay nguyen dak lak coffee region' },
-  { title: 'Northern Midlands & Mountains Poverty Rate', val: '14.98%', src: '2024 · MOLISA / GSO (Income 3,759k)', route: '#regions-map', tags: 'northern mountains midlands poverty ethnic region' },
-  { title: 'National Multidimensional Poverty Rate', val: '4.06%', src: '2024 · MOLISA / GSO Review', route: '#regions-map', tags: 'poverty multidimensional households welfare' },
-  { title: 'Bình Dương Monthly Per-Capita Income', val: '8,912k VND', src: '2024 · GSO VHLSS Provincial Leader', route: '#regions-map', tags: 'binh duong province highest income industrial' },
-  { title: 'Hà Nội GRDP & Monthly Per-Capita Income', val: '7,540k VND', src: '2024 · GSO VHLSS & Hanoi SO', route: '#regions-map', tags: 'hanoi capital province income grdp' },
-  { title: 'TP. Hồ Chí Minh GRDP Share & Income', val: '7,480k VND', src: '2024 · GSO VHLSS (15.5% Nat. GDP)', route: '#regions-map', tags: 'ho chi minh city hcmc saigon grdp province' },
-  { title: 'Total Merchandise Trade Turnover', val: '$930.05B', src: '2025 · Vietnam Customs / GSO', route: '#trade-industry', tags: 'trade exports imports turnover customs' },
-  { title: 'Merchandise Exports & Trade Surplus', val: '$475.04B', src: '2025 · Vietnam Customs (+$20.03B)', route: '#trade-industry', tags: 'exports surplus fdi manufacturing customs' },
-  { title: 'Electronics, Computers & Components Exports', val: '$88.40B', src: '2025 · Vietnam Customs (#1 Export)', route: '#trade-industry', tags: 'electronics computers semiconductors tech exports' },
-  { title: 'Phones & Components Exports', val: '$56.80B', src: '2025 · Vietnam Customs (#2 Export)', route: '#trade-industry', tags: 'phones smartphones mobile exports' },
-  { title: 'Textiles, Garments & Footwear Exports', val: '$64.10B', src: '2025 · Vietnam Customs (Combined)', route: '#trade-industry', tags: 'textiles garments apparel footwear exports' },
-  { title: 'Bilateral Exports to United States', val: '$138.60B', src: '2025 · Vietnam Customs (#1 Market)', route: '#trade-industry', tags: 'usa united states trade partner exports surplus' },
-  { title: 'Bilateral Imports from China', val: '$166.20B', src: '2025 · Vietnam Customs (#1 Supplier)', route: '#trade-industry', tags: 'china imports machinery supply chain trade' },
-  { title: 'National Electricity Output & Imports', val: '322.8 TWh', src: '2025 · EVN / MOIT (87.6 GW cap.)', route: '#trade-industry', tags: 'electricity power energy evn kwh gw grid' },
-  { title: 'Solar & Wind Installed Power Capacity', val: '24.44 GW', src: '2025 · EVN (27.9% cap · 13.2% gen)', route: '#trade-industry', tags: 'solar wind renewable green energy capacity' },
-  { title: 'Universal Health Insurance Coverage', val: '95.2%', src: '2025 · Vietnam Social Security / MOH', route: '#trade-industry', tags: 'health insurance medical coverage hospital vss' },
-  { title: 'Physicians & Hospital Beds per 10,000 Pop.', val: '15.0 / 34.0', src: '2025 · Ministry of Health / GSO', route: '#trade-industry', tags: 'doctors physicians hospital beds healthcare' },
-  { title: 'Trained Workforce with Degrees/Certificates', val: '29.2%', src: '2025 · GSO / MOET Education Series', route: '#trade-industry', tags: 'education literacy university vocational degrees' },
-  { title: 'Regional Income Quintile (Q1–Q5) Comparator', val: '5.32× Q5/Q1', src: '2024 · GSO VHLSS Quintile Tool', route: '#calculators', tags: 'quintile inequality calculator household budget region' },
-];
